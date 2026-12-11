@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install CLAP FX module to Move
+# Install the Airwindows (clap) module to Move from a local build.
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -12,33 +12,28 @@ if [ ! -d "dist/clap" ]; then
     exit 1
 fi
 
-echo "=== Installing CLAP FX Module ==="
+DEVICE="ableton@move.local"
+BASE="/data/UserData/schwung"
+DEST="$BASE/modules/audio_fx/clap"
+STAGE="$BASE/modules/audio_fx/.clap-new"
 
-# Deploy to Move - audio_fx subdirectory
+echo "=== Installing Airwindows module ==="
+
+# Copy into a staging folder, then swap it in with a rename. Copying over
+# clap.so in place would rewrite a file Move may still have mapped, which
+# crashes Move.
 echo "Copying module to Move..."
-ssh ableton@move.local "mkdir -p /data/UserData/move-anything/modules/audio_fx/clap"
-scp -r dist/clap/* ableton@move.local:/data/UserData/move-anything/modules/audio_fx/clap/
+ssh "$DEVICE" "rm -rf '$STAGE' && mkdir -p '$STAGE'"
+scp -r dist/clap/* "$DEVICE:$STAGE/"
+ssh "$DEVICE" "chmod -R a+rw '$STAGE' && rm -rf '$DEST.old' && { [ ! -d '$DEST' ] || mv '$DEST' '$DEST.old'; } && mv '$STAGE' '$DEST' && rm -rf '$DEST.old'"
 
-# Install chain presets if they exist
-if [ -d "src/chain_patches" ] && ls src/chain_patches/*.json 1> /dev/null 2>&1; then
+# Install chain presets if there are any
+if ls src/chain_patches/*.json >/dev/null 2>&1; then
     echo "Installing chain presets..."
-    ssh ableton@move.local "mkdir -p /data/UserData/move-anything/patches"
-    scp src/chain_patches/*.json ableton@move.local:/data/UserData/move-anything/patches/
+    ssh "$DEVICE" "mkdir -p '$BASE/patches'"
+    scp src/chain_patches/*.json "$DEVICE:$BASE/patches/"
 fi
 
-# Create plugins directory on device
-echo "Creating plugins directory..."
-ssh ableton@move.local "mkdir -p /data/UserData/move-anything/modules/audio_fx/clap/plugins"
-
-# Set permissions so Module Store can update later
-echo "Setting permissions..."
-ssh ableton@move.local "chmod -R a+rw /data/UserData/move-anything/modules/audio_fx/clap"
-
 echo ""
-echo "=== Install Complete ==="
-echo "Module installed to: /data/UserData/move-anything/modules/audio_fx/clap/"
-echo ""
-echo "Add your .clap plugin files to:"
-echo "  /data/UserData/move-anything/modules/audio_fx/clap/plugins/"
-echo ""
-echo "Restart Move Anything to load the new module."
+echo "=== Install complete ==="
+echo "Installed to: $DEST"

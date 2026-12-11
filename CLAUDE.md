@@ -73,7 +73,7 @@ These extensions prevent crashes from plugins that expect host callbacks.
 
 ### Plugin Discovery
 
-Plugins scanned from `/data/UserData/move-anything/modules/clap/plugins/`.
+Plugins scanned from `/data/UserData/schwung/modules/audio_fx/clap/plugins/`.
 Each `.clap` file is opened with dlopen, factory enumerated, metadata extracted.
 
 ## Signal Chain Integration
